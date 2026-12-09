@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Depot Demo</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20810%20810%22%3E%3Cdefs%3E%3CclipPath%20id%3D%22f%22%3E%3Crect%20x%3D%225%22%20y%3D%225%22%20width%3D%22800%22%20height%3D%22800%22%20rx%3D%22175%22/%3E%3C/clipPath%3E%3C/defs%3E%3Crect%20x%3D%225%22%20y%3D%225%22%20width%3D%22800%22%20height%3D%22800%22%20rx%3D%22175%22%20fill%3D%22%2300a86b%22/%3E%3Cg%20clip-path%3D%22url%28%23f%29%22%3E%3Cpolyline%20points%3D%22-20%2C463%20238%2C693%20612%2C297%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%2242%22/%3E%3Cpolygon%20points%3D%22575%2C262%20659%2C246%20649%2C333%22%20fill%3D%22%23fff%22/%3E%3C/g%3E%3C/svg%3E">
+<meta name="description" content="Balance: Demo-App für ein Schulprojekt (fiktives Produkt)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&family=Montserrat:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  Alltagswerkzeug für die nutzenorientierte moderne Mitte: klar, ruhig, ohne Pathos
+   IDEA   Eine fertige Banking-App auf dem iPhone: Tab-Leiste unten, Bottom-Sheets, große Zahlen
+   PICTURE Depotwert groß im grünen Kopf mit Kurve, darunter Empfehlungen mit Risiko-Ampel
+   COLOUR Weiß, Smaragd #00a86b, Hellrosa als Akzentfläche, Schwarz; Nacht #04140d
+   TYPE   Schibsted Grotesk 800 für Zahlen und Titel, 400 für Text
+   LAYOUT iPhone-Spalte (max. 430 px), Inhalt scrollt, Tab-Leiste fest unten; am Desktop als Telefon-Rahmen */
+
+/* ---------- Farben (hell/dunkel) ---------- */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0f0d,#e6f2ec);--mute:light-dark(#5a6862,#93a99f);
+  --em:#00a86b;--emd:light-dark(#007a4e,#35d996);--pink:light-dark(#ffd6e0,#3b1a24);
+  --panel:light-dark(#f3f7f5,#0a2119);--line:light-dark(#dbe4df,#1c3a2e);
+  --up:light-dark(#00804f,#35d996);--down:light-dark(#cf0029,#ff6178)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 "Schibsted Grotesk",system-ui,-apple-system,sans-serif;overflow:hidden;-webkit-text-size-adjust:100%}
+h1,h2,h3{font-weight:800;letter-spacing:-.02em;line-height:1.1;margin:0}
+h2{font-size:21px;margin:26px 0 12px}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;font-weight:600;color:inherit;background:none}
+button:focus-visible,input:focus-visible{outline:3px solid #ff4f8b;outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.btn{background:var(--em);color:#fff}
+.btn2{border:1.5px solid var(--line)}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.up{color:var(--up)}.down{color:var(--down)}
+.mute{color:var(--mute);font-size:14px}
+.pad{padding:0 18px}
+
+/* ---------- App-Rahmen (iPhone-Spalte) ---------- */
+.app{position:relative;height:100%;max-width:430px;margin:0 auto;background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+@media(min-width:520px){body{display:grid;place-items:center;background:#0b3d2b}.app{height:min(880px,100%);border-radius:38px;box-shadow:0 20px 60px rgba(0,0,0,.45);width:430px}}
+#view{flex:1;overflow-y:auto;overscroll-behavior:contain;padding-bottom:20px}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{display:grid;justify-items:center;gap:2px;font-size:12px;min-height:58px;border-radius:0;color:var(--mute);padding:6px 0}
+.tabs button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabs button.on{color:var(--emd)}
+
+/* ---------- Kopfbereich mit Depotwert ---------- */
+.hero{background:var(--em);color:#fff;padding:calc(env(safe-area-inset-top) + 16px) 18px 18px}
+.brand{display:flex;align-items:center;gap:10px;font:700 20px Montserrat,sans-serif}
+.brand svg{width:34px;height:34px}
+.hero small{opacity:.85;font-size:14px;display:block;margin-top:16px}
+.big{font-size:44px;font-weight:800;letter-spacing:-.03em;line-height:1.05;font-variant-numeric:normal}
+.chg{display:inline-block;background:rgba(0,0,0,.2);border-radius:8px;padding:2px 10px;font-weight:600;margin-top:6px}
+.fig{position:relative;height:130px;margin-top:10px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+
+/* ---------- Karten und Listen ---------- */
+.hscroll{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 18px 6px;margin:0 -18px}
+.rec{flex:0 0 78%;scroll-snap-align:start;text-align:left;background:var(--pink);border-radius:16px;padding:16px;display:grid;gap:6px;align-content:start;min-height:0;height:auto;color:var(--ink);font-weight:400}
+.rec b{font-size:19px;font-weight:800}
+.rec .cta{font-weight:600;color:var(--emd);margin-top:4px}
+.amp{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.amp.g{background:#00a86b}.amp.y{background:#f2b100}.amp.r{background:#e0115f}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;width:100%;text-align:left;padding:12px 0;border-bottom:1px solid var(--line);border-radius:0;min-height:60px;font-weight:400}
+.row b{display:block;font-weight:600}
+.row .pc{width:76px;text-align:right;font-weight:600}
+.panel{background:var(--panel);border-radius:16px;padding:16px}
+.bar{height:10px;background:var(--line);border-radius:10px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:var(--em);border-radius:10px;transition:width .5s}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.chip{border:1.5px solid var(--line);background:var(--panel)}
+.chip.on{background:var(--em);border-color:var(--em);color:#fff}
+input[type=number],input[type=text]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px}
+.kv dt{color:var(--mute)}.kv dd{margin:0;text-align:right}
+.err{color:var(--down);font-size:14px;min-height:20px}
+
+/* ---------- Overlays: Laden, Eröffnung, Sheets ---------- */
+.ov{position:absolute;inset:0;z-index:40;background:var(--bg);overflow:auto;padding:calc(env(safe-area-inset-top) + 20px) 18px 110px}
+.ov#onb{padding-bottom:0}
+.ov[hidden],.sheet[hidden],.scrim[hidden]{display:none}
+#load{background:var(--em);color:#fff;display:grid;place-items:center;text-align:center;padding:20px;z-index:60;transition:opacity .5s}
+#load.out{opacity:0;pointer-events:none}
+#load h1{font:700 36px Montserrat,sans-serif;margin:14px 0 4px;letter-spacing:0}
+#load .b{height:8px;border-radius:8px;background:rgba(255,255,255,.3);overflow:hidden;width:min(260px,70vw);margin:22px auto 10px}
+#load .b i{display:block;height:100%;width:0;background:#fff;transition:width .3s}
+#load svg{width:96px;height:96px}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.45);z-index:50}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:92%;overflow:auto;background:var(--bg);border-radius:22px 22px 0 0;padding:14px 18px calc(18px + env(safe-area-inset-bottom));z-index:55;box-shadow:0 -10px 40px rgba(0,0,0,.25)}
+.grab{width:44px;height:5px;border-radius:5px;background:var(--line);margin:0 auto 12px}
+.plan{display:block;width:100%;text-align:left;background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:16px;margin:12px 0;height:auto;font-weight:400;position:relative}
+.plan.best{background:var(--pink);border-color:var(--em)}
+.plan.sel{outline:4px solid var(--em);outline-offset:2px}
+.plan h3{font-size:22px}
+.plan .pr{font-size:28px;font-weight:800}
+.plan ul{margin:8px 0 0;padding:0;list-style:none;font-size:15px;display:grid;gap:5px}
+.plan li::before{content:"✓ ";color:var(--em);font-weight:800}
+.badge{position:absolute;top:-12px;right:14px;background:var(--em);color:#fff;border-radius:20px;padding:2px 12px;font-size:13px;font-weight:600}
+.sticky{position:sticky;bottom:0;margin:24px -18px 0;padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);z-index:3}
+.sticky .btn{width:100%;min-height:52px;font-size:18px}
+.qty{display:grid;grid-template-columns:48px 1fr 48px;gap:8px;align-items:center;margin:12px 0}
+.qty button{padding:0;font-size:22px}
+.qty input{text-align:center}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#toasts{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 8px);z-index:70;display:grid;gap:8px;pointer-events:none}
+.toast{background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 16px;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.25);animation:pop .3s}
+@keyframes pop{from{transform:translateY(-12px);opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <!-- Ladebildschirm -->
+  <div id="load" class="ov" role="status">
+    <div>
+      <div id="lLogo"></div>
+      <h1 id="lName"></h1><div id="lSlogan"></div>
+      <div class="b"><i id="lBar"></i></div><div id="lStep" style="font-size:14px;min-height:20px"></div>
+    </div>
+  </div>
+
+  <!-- Hauptbereich: Inhalt je Tab -->
+  <main id="view"></main>
+  <nav class="tabs" id="tabs" aria-label="Hauptmenü"></nav>
+
+  <!-- Konto eröffnen: Paket und Einzahlung -->
+  <div id="onb" class="ov" hidden>
+    <h1 style="font-size:30px">Konto eröffnen</h1>
+    <p class="mute" style="margin:6px 0 0">Wählen Sie Ihr Paket und laden Sie Ihr Startguthaben auf.</p>
+    <div id="plans"></div>
+    <h2>Startguthaben</h2>
+    <div class="chips" id="chips1"></div>
+    <label class="mute" for="amt1">Betrag in Euro</label><input id="amt1" type="number" min="250" max="500000" step="50" inputmode="numeric" value="5000">
+    <dl class="kv panel" id="sum" style="margin-top:14px"></dl>
+    <div class="err" id="err1"></div>
+    <p class="mute">Fiktives Produkt aus einem Schulprojekt. Kurse und Gebühren sind simuliert, es gibt keinen echten Handel und keine Anlageberatung.</p>
+    <div class="sticky"><button class="btn" id="openBtn">Konto eröffnen</button></div>
+  </div>
+
+  <!-- Bottom-Sheets -->
+  <div class="scrim" id="scrim" hidden></div>
+  <section class="sheet" id="sheet" hidden aria-live="polite"></section>
+  <div id="toasts" aria-live="polite"></div>
+</div>
+
+<script>
+{
+/* =========================================================
+   0) MARKE: Name und Slogan nur HIER ändern, der Rest passt sich an
+   ========================================================= */
+const BRAND = {name:'Balance', slogan:'Invest in The Next Generation'};
+
+/* =========================================================
+   1) STAMMDATEN: Aktien (ungefähre Kurse in EUR), Pakete, Gebühren
+      s = Kürzel, n = Name, p = Startkurs, v = Schwankung je Takt
+   ========================================================= */
+const BASE = [
+  {s:'SAP',n:'SAP',p:238,v:.0042},{s:'SIE',n:'Siemens',p:221,v:.0038},{s:'ALV',n:'Allianz',p:362,v:.003},
+  {s:'RHM',n:'Rheinmetall',p:1680,v:.006},{s:'DTE',n:'Deutsche Telekom',p:29.4,v:.0028},{s:'MBG',n:'Mercedes-Benz',p:56.2,v:.0045},
+  {s:'BMW',n:'BMW',p:84.5,v:.0042},{s:'BAS',n:'BASF',p:44.8,v:.0045},{s:'IFX',n:'Infineon',p:36.1,v:.0055},
+  {s:'AIR',n:'Airbus',p:188,v:.004},{s:'AAPL',n:'Apple',p:212,v:.004},{s:'MSFT',n:'Microsoft',p:438,v:.0038},
+  {s:'NVDA',n:'NVIDIA',p:162,v:.0065},{s:'AMZN',n:'Amazon',p:194,v:.0048},{s:'GOOGL',n:'Alphabet',p:176,v:.0045},
+  {s:'TSLA',n:'Tesla',p:305,v:.0075},{s:'ASML',n:'ASML',p:684,v:.005},{s:'NOVO',n:'Novo Nordisk',p:46.5,v:.0055}
+];
+// Begründungen im Ton der Zielgruppe: nüchtern, nutzenorientiert
+const WHY = ['Solide Bilanz und moderates Risiko, passt zu einem ausgewogenen Depot.','Stabiles Geschäft, das sich an neue Märkte anpasst.','Starke Marktstellung ohne übertriebene Bewertung.','Verlässliche Dividende und vernünftige Verschuldung.','Breit aufgestellt und weniger abhängig von einzelnen Krisen.'];
+/* Pakete: Das mittlere (Plus) hat das beste Preis-Leistungs-Verhältnis.
+   pct/min/max = Ordergebühr, recs = Zahl der Empfehlungen, goals = Sparziele, stop = Verlustgrenze, alerts = Gewinn-Meldungen */
+const PLANS = [
+  {id:'basis',   name:'Basis',   price:0,    pct:.0025, min:1.9, max:14.9, recs:1, goals:1, stop:false, alerts:false, perks:['1 Empfehlung','1 Sparziel','Support per E-Mail']},
+  {id:'plus',    name:'Plus',    price:4.9,  pct:.0010, min:.9,  max:9.9,  recs:3, goals:3, stop:true,  alerts:true,  perks:['3 Empfehlungen mit Risiko-Ampel','3 Sparziele mit Autopilot','Verlustgrenze und Gewinn-Meldungen','Support per Chat']},
+  {id:'premium', name:'Premium', price:14.9, pct:.0008, min:.9,  max:7.9,  recs:5, goals:6, stop:true,  alerts:true,  perks:['5 Empfehlungen mit Risiko-Ampel','6 Sparziele mit Autopilot','Verlustgrenze und Gewinn-Meldungen','Persönlicher Ansprechpartner']}
+];
+const HIST = 160;
+const PLAN = st => PLANS.find(p=>p.id===(st&&st.plan)) || PLANS[1];
+const FEE = vol => { const p = PLAN(S); return Math.min(p.max, Math.max(p.min, vol*p.pct)); };   // Gebühr je Order
+
+/* ---------- Hilfsfunktionen ---------- */
+const $ = id => document.getElementById(id);
+const eur = new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'});
+const pct = x => (x>=0?'+':'') + x.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' %';
+const pctTxt = x => (x*100).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' %';
+const cls = x => x>=0 ? 'up' : 'down';
+const rnd = (a,b) => a + Math.random()*(b-a);
+const gauss = () => Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random());   // Normalverteilung
+const esc = t => String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clock = () => new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+// Risiko-Ampel nach Schwankung der Aktie (immer mit Text, nicht nur Farbe)
+const risk = k => k.v<.0035 ? {c:'g',t:'ruhig',d:'Der Kurs schwankt meist wenig.'} : k.v<.0052 ? {c:'y',t:'mittel',d:'Der Kurs schwankt spürbar.'} : {c:'r',t:'stark schwankend',d:'Große Kursausschläge sind möglich.'};
+const ampel = k => `<span class="amp ${risk(k).c}"></span>${risk(k).t}`;
+
+/* =========================================================
+   2) ZUSTAND
+   ========================================================= */
+let S, tab = 'home', Q = 1, timer;
+function fresh(){
+  // Kurshistorie vorlaufen lassen, damit Charts sofort gefüllt sind
+  const stocks = BASE.map(b=>{ let p=b.p*rnd(.97,1.03); const h=[]; for(let i=0;i<HIST;i++){p*=1+gauss()*b.v;h.push(p);} return {...b,p,h,open:h[Math.floor(HIST*.8)]}; });
+  return {stocks, cash:0, deposited:0, plan:null, hold:{}, log:[], tot:[], recs:[], recT:60, sel:'SAP', notified:{},
+    goals:[{id:1,name:'Urlaub',target:2000,saved:0,auto:null}]};
+}
+const stock = s => S.stocks.find(x=>x.s===s);
+const investedOf = () => Object.entries(S.hold).reduce((a,[s,h])=>a+h.q*stock(s).p,0);
+const goalsOf = () => S.goals.reduce((a,g)=>a+g.saved,0);
+const totalOf = () => S.cash + investedOf() + goalsOf();
+function pickRecs(){
+  const pool = [...S.stocks].sort(()=>Math.random()-.5).slice(0,PLAN(S).recs);
+  S.recs = pool.map(k=>({s:k.s, why:WHY[Math.floor(Math.random()*WHY.length)]})); S.recT = 60;
+}
+
+/* =========================================================
+   3) HANDEL: Kaufen und Verkaufen (Gebühr fließt in die Kosten ein)
+   ========================================================= */
+function buy(s,q){
+  const k = stock(s), vol = q*k.p, fee = FEE(vol);
+  if(q<1 || vol+fee>S.cash) return false;
+  S.cash -= vol+fee;
+  const h = S.hold[s] || {q:0,cost:0,stop:0};
+  h.q += q; h.cost += vol+fee; S.hold[s] = h;
+  S.log.unshift({t:clock(), txt:`Kauf ${q} × ${k.n}`, v:-(vol+fee), fee});
+  S.notified[s] = false; return true;
+}
+function sell(s,q,why){
+  const h = S.hold[s], k = stock(s); if(!h||q<1) return false;
+  q = Math.min(q,h.q);
+  const avg = h.cost/h.q, gross = q*k.p, fee = FEE(gross), gain = gross-fee-avg*q;   // Ergebnis nach Gebühr
+  S.cash += gross-fee; h.cost -= avg*q; h.q -= q;
+  if(h.q===0) delete S.hold[s];
+  S.log.unshift({t:clock(), txt:`${why||'Verkauf'} ${q} × ${k.n}`, v:gross-fee, fee, g:gain});
+  return gain;
+}
+
+/* =========================================================
+   4) MARKT-TAKT: Kurse bewegen sich rein zufällig
+   ========================================================= */
+function tick(){
+  for(const k of S.stocks){ k.p = Math.max(.5, k.p*(1+gauss()*k.v)); k.h.push(k.p); if(k.h.length>HIST) k.h.shift(); }
+  S.tot.push(totalOf()); if(S.tot.length>300) S.tot.shift();
+  let changed = false;
+  for(const [s,h] of Object.entries(S.hold)){
+    const k = stock(s), avg = h.cost/h.q;
+    // Verlustgrenze: automatisch verkaufen, wenn der Kurs unter Einstand minus Grenze fällt
+    if(h.stop && k.p <= avg*(1-h.stop/100)){ const g = sell(s,h.q,'Verlustgrenze'); toast(`Verlustgrenze: ${k.n} wurde verkauft (${eur.format(g)}).`); changed = true; continue; }
+    if(PLAN(S).alerts && k.p*h.q/h.cost > 1.04 && !S.notified[s]){ S.notified[s]=true; toast(`${k.n} liegt über 4 % im Plus.`); }
+  }
+  if(--S.recT<=0){ pickRecs(); changed = true; }
+  if(changed) render(); else live();
+}
+
+/* =========================================================
+   5) ZEICHNEN: Kurve, Live-Werte, Ansichten
+   ========================================================= */
+function drawLine(svg,data,light){
+  if(!svg) return;
+  const W = svg.clientWidth, H = svg.clientHeight; if(!W||!H||data.length<2) return;
+  const pad = {t:8,b:6,l:2,r:2}, mn = Math.min(...data), mx = Math.max(...data), span = (mx-mn)||1;
+  const x = i => pad.l + i/(data.length-1)*(W-pad.l-pad.r), y = v => pad.t + (1-(v-mn)/span)*(H-pad.t-pad.b);
+  const pts = data.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const col = light ? '#ffffff' : (data[data.length-1]>=data[0] ? 'var(--up)' : 'var(--down)'), id = 'g'+svg.id;
+  svg.innerHTML = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity="${light?.35:.25}"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+    <polygon points="${x(0)},${H} ${pts} ${x(data.length-1)},${H}" fill="url(#${id})"/>
+    <polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round"/>
+    <circle cx="${x(data.length-1)}" cy="${y(data[data.length-1])}" r="4.5" fill="${col}"/>`;
+}
+/* Logo der Gruppe (Quadrat mit Haken und Pfeilspitze), hier als SVG nachgebaut.
+   inv=true: weißes Quadrat mit grünem Haken, für grüne Hintergründe. Sonst grünes Quadrat mit weißem Haken. */
+let logoN = 0;
+const logoSvg = inv => { const id = 'lc'+(++logoN), bg = inv?'#fff':'#00a86b', fg = inv?'#00a86b':'#fff';
+  return `<svg viewBox="0 0 810 810" aria-hidden="true"><defs><clipPath id="${id}"><rect x="5" y="5" width="800" height="800" rx="175"/></clipPath></defs>
+  <rect x="5" y="5" width="800" height="800" rx="175" fill="${bg}"/>
+  <g clip-path="url(#${id})"><polyline points="-20,463 238,693 612,297" fill="none" stroke="${fg}" stroke-width="42"/><polygon points="575,262 659,246 649,333" fill="${fg}"/></g></svg>`; };
+
+// Aktualisiert nur Zahlen und Kurven (kein Neubau, damit Eingaben und Scrollen erhalten bleiben)
+function live(){
+  const tot = totalOf(), ch = S.deposited ? (tot/S.deposited-1)*100 : 0;
+  const set = (id,t,c) => { const e=$(id); if(e){ e.textContent=t; if(c) e.className=c; } };
+  set('total',eur.format(tot)); set('total2',eur.format(tot)); set('totchg',pct(ch)+' gesamt');
+  set('cash',eur.format(S.cash)); set('inv',eur.format(investedOf()));
+  if($('svgTot')) drawLine($('svgTot'),S.tot,true);
+  document.querySelectorAll('[data-px]').forEach(e=>{ e.textContent = eur.format(stock(e.dataset.px).p); });
+  document.querySelectorAll('[data-pc]').forEach(e=>{ const k=stock(e.dataset.pc), c=(k.p/k.open-1)*100; e.textContent=pct(c); e.className='num pc '+cls(c); });
+  document.querySelectorAll('[data-val]').forEach(e=>{ const h=S.hold[e.dataset.val]; if(!h) return; const k=stock(e.dataset.val), v=k.p*h.q, g=v-h.cost;
+    e.innerHTML = `${eur.format(v)}<br><small class="${cls(g)}">${eur.format(g)} (${pct(g/h.cost*100)})</small>`; });
+  if(!$('sheet').hidden) liveSheet();
+}
+
+// Ansicht je Tab neu aufbauen (bei Aktionen, nicht jede Sekunde)
+function render(){
+  const v = $('view'), top = v.scrollTop;
+  v.innerHTML = {home:viewHome, market:viewMarket, save:viewSave, depot:viewDepot}[tab]();
+  v.scrollTop = top;
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+  live();
+}
+const TABS = [['home','Start','<path d="M3 11l9-8 9 8v10H3z"/>'],['market','Markt','<path d="M3 17l6-6 4 4 8-9"/>'],['save','Sparen','<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 10h5a2 2 0 010 4H9"/>'],['depot','Depot','<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V4h8v3"/>']];
+$('tabs').innerHTML = TABS.map(([id,n,p])=>`<button data-t="${id}"><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>${n}</button>`).join('');
+
+function viewHome(){
+  // Beispieldaten für "Aktuell beliebt": feste Auswahl, bewusst ohne erfundene Prozentwerte
+  const pop = ['DTE','SAP','ALV'];
+  return `<section class="hero"><div class="brand">${logoSvg(true)}${esc(BRAND.name)}</div>
+      <small>Depotwert gesamt</small><div class="big num" id="total">–</div><span class="chg num" id="totchg"></span>
+      <div class="fig"><svg id="svgTot" aria-label="Verlauf des Depotwerts"></svg></div></section>
+    <div class="pad"><h2>Empfehlungen für Sie</h2>
+      <div class="hscroll">${S.recs.map(r=>{ const k=stock(r.s); return `<button class="rec" data-open="${esc(k.s)}"><b>${esc(k.n)}</b><span class="num" data-px="${esc(k.s)}"></span><span>${ampel(k)}</span><span>${esc(r.why)}</span><span class="cta">Ansehen und kaufen</span></button>`; }).join('')}</div>
+      <h2>Aktuell beliebt</h2>
+      <div>${pop.map(s=>{ const k=stock(s); return `<button class="row" data-open="${s}" style="grid-template-columns:minmax(0,1fr) auto"><span><b>${esc(k.n)}</b><span class="mute">Beliebt bei Menschen wie Ihnen</span></span><span class="num pc" data-pc="${s}"></span></button>`; }).join('')}</div>
+      <p class="mute">Beispieldaten zur Veranschaulichung.</p></div>`;
+}
+function viewMarket(){
+  return `<div class="pad"><h2 style="margin-top:calc(env(safe-area-inset-top) + 20px)">Markt</h2>
+    ${S.stocks.map(k=>`<button class="row" data-open="${esc(k.s)}"><span><b>${esc(k.n)}</b><span class="mute">${ampel(k)}</span></span><span class="num" data-px="${esc(k.s)}"></span><span class="num pc" data-pc="${esc(k.s)}"></span></button>`).join('')}</div>`;
+}
+// Sparziele mit Autopilot: Betrag wählen, starten, fertig
+function viewSave(){
+  const p = PLAN(S), full = S.goals.length >= p.goals;
+  return `<div class="pad"><h2 style="margin-top:calc(env(safe-area-inset-top) + 20px)">Sparziele</h2>
+    ${S.goals.map(g=>{ const left = Math.max(0,g.target-g.saved), m = g.pick||50, done = g.saved>=g.target;
+      return `<div class="panel" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:19px">${esc(g.name)}</b><span class="num">${eur.format(g.saved)} von ${eur.format(g.target)}</span></div>
+      <div class="bar"><i style="width:${Math.min(100,g.saved/g.target*100)}%"></i></div>
+      ${done ? '<b class="up">Ziel erreicht</b>' : g.auto ? `<p class="mute" style="margin:6px 0">Autopilot aktiv: ${eur.format(g.auto)} pro Monat. Ziel in etwa ${Math.ceil(left/g.auto)} Monaten.</p><button class="btn2" data-rate="${g.id}" style="width:100%">Nächste Rate jetzt einzahlen (Demo)</button>`
+      : `<div class="mute">Monatlich sparen:</div><div class="chips">${[25,50,100,200].map(a=>`<button class="chip ${a===m?'on':''}" data-pick="${g.id}:${a}">${a} €</button>`).join('')}</div>
+         <button class="btn" data-auto="${g.id}" style="width:100%">Autopilot starten</button>`}</div>`; }).join('')}
+    ${full ? `<p class="mute">Mit Ihrem Paket ${p.name} sind ${p.goals} Sparziel${p.goals>1?'e':''} möglich.${p.id==='basis'?' Plus bietet 3 Ziele.':''}</p>`
+      : `<div class="panel"><b>Neues Ziel</b><div class="two" style="margin-top:8px"><input id="gName" type="text" placeholder="Name, z. B. Führerschein" maxlength="24"><input id="gTarget" type="number" inputmode="numeric" placeholder="Ziel in €" min="100"></div><div class="err" id="gErr"></div><button class="btn" id="gAdd" style="width:100%">Ziel anlegen</button></div>`}</div>`;
+}
+function viewDepot(){
+  const rows = Object.entries(S.hold).map(([s,h])=>{ const k=stock(s);
+    return `<button class="row" data-open="${esc(s)}" style="grid-template-columns:minmax(0,1fr) auto"><span><b>${esc(k.n)}</b><span class="mute">${h.q} Stück${h.stop?' · Verlustgrenze '+h.stop+' %':''}</span></span><span class="num" style="text-align:right" data-val="${esc(s)}"></span></button>`; }).join('');
+  return `<div class="pad"><h2 style="margin-top:calc(env(safe-area-inset-top) + 20px)">Depot</h2>
+    <div class="panel"><dl class="kv"><dt>Gesamt</dt><dd class="num" id="total2"></dd><dt>Wertpapiere</dt><dd class="num" id="inv"></dd><dt>Guthaben</dt><dd class="num" id="cash"></dd><dt>Paket</dt><dd>${PLAN(S).name}</dd></dl>
+    <button class="btn" id="depBtn" style="width:100%;margin-top:12px">Geld einzahlen</button></div>
+    <h2>Positionen</h2>${rows || '<p class="mute">Noch keine Aktien. Starten Sie mit einer Empfehlung auf der Startseite.</p>'}
+    <h2>Aufträge</h2>${S.log.slice(0,8).map(l=>`<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span>${esc(l.t)} · ${esc(l.txt)}${l.fee!==undefined?`<span class="mute"> · Gebühr ${eur.format(l.fee)}</span>`:''}</span><span class="num ${l.g!==undefined?cls(l.g):''}">${eur.format(l.g!==undefined?l.g:l.v)}</span></div>`).join('') || '<p class="mute">Noch keine Aufträge.</p>'}
+    <h2>Gebühren Ihres Pakets</h2><p class="mute">${pctTxt(PLAN(S).pct)} vom Ordervolumen, mindestens ${eur.format(PLAN(S).min)}, höchstens ${eur.format(PLAN(S).max)} je Order.</p>
+    <button class="btn2" id="resetBtn" style="width:100%;margin-top:18px">Demo neu starten</button>
+    <p class="mute" style="margin-top:14px">Fiktives Produkt aus einem Schulprojekt. Kurse und Gebühren sind simuliert. Keine Anlageberatung, kein echter Handel. Verluste sind möglich.</p></div>`;
+}
+
+/* ---------- Aktien-Detail als Bottom-Sheet ---------- */
+function openSheet(s){
+  S.sel = s; const k = stock(s); Q = Math.max(1,Math.floor(500/k.p));   // Vorschlag: ca. 500 € Kaufwert
+  $('sheet').innerHTML = `<div class="grab"></div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2 style="margin:0;font-size:24px">${esc(k.n)}</h2><button id="xBtn" style="min-height:40px">Schließen</button></div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><div class="big num" style="font-size:34px" id="sPx"></div><span class="num" id="sChg"></span></div>
+    <div class="fig" style="height:120px"><svg id="svgS" aria-label="Kursverlauf"></svg></div>
+    <div class="panel" style="margin-top:10px"><b>Risiko: ${ampel(k)}</b><div class="mute">${risk(k).d} Verluste sind möglich.</div></div>
+    <div class="qty"><button class="btn2" data-q="-1" aria-label="weniger">−</button><input id="qty" type="number" min="1" step="1" inputmode="numeric" value="${Q}" aria-label="Stückzahl"><button class="btn2" data-q="1" aria-label="mehr">+</button></div>
+    <dl class="kv"><dt>Kurswert</dt><dd class="num" id="sVol"></dd><dt>Gebühr</dt><dd class="num" id="sFee"></dd><dt><b>Kauf gesamt</b></dt><dd class="num"><b id="sTot"></b></dd></dl>
+    <div class="two" style="margin-top:12px"><button class="btn" id="bBuy">Kaufen</button><button class="btn2" id="bSell">Verkaufen</button></div>
+    <div id="sPos" style="margin-top:14px"></div>`;
+  $('sheet').hidden = $('scrim').hidden = false; liveSheet();
+}
+function closeSheet(){ $('sheet').hidden = $('scrim').hidden = true; }
+function liveSheet(){
+  if(!$('sPx')) return;   // Einzahlungs-Sheet hat keine Kursanzeige
+  const k = stock(S.sel), h = S.hold[k.s], c = (k.p/k.open-1)*100, vol = Q*k.p, fee = FEE(vol);
+  $('sPx').textContent = eur.format(k.p); $('sChg').textContent = pct(c)+' heute'; $('sChg').className = 'num '+cls(c);
+  $('sVol').textContent = eur.format(vol); $('sFee').textContent = eur.format(fee); $('sTot').textContent = eur.format(vol+fee);
+  $('bBuy').disabled = !Q || vol+fee > S.cash; $('bSell').disabled = !h || !Q;
+  drawLine($('svgS'),k.h,false);
+  // Position und Verlustgrenze (ab Paket Plus)
+  const stops = [0,5,10,15];
+  $('sPos').innerHTML = h ? `<dl class="kv"><dt>Im Depot</dt><dd class="num">${h.q} Stück</dd><dt>Ø Einstand</dt><dd class="num">${eur.format(h.cost/h.q)}</dd><dt>Ergebnis</dt><dd class="num ${cls(k.p*h.q-h.cost)}">${eur.format(k.p*h.q-h.cost)}</dd></dl>
+    <div style="margin-top:12px"><b>Verlustgrenze</b>${PLAN(S).stop ? `<div class="mute">Verkauft automatisch, wenn der Kurs so weit unter Ihren Einstand fällt.</div><div class="chips">${stops.map(x=>`<button class="chip ${h.stop===x?'on':''}" data-stop="${x}">${x?x+' %':'Aus'}</button>`).join('')}</div>` : `<div class="mute">Die Verlustgrenze gibt es ab Paket Plus.</div>`}</div>` : '';
+}
+
+/* ---------- Toast ---------- */
+function toast(m){ const t=document.createElement('div'); t.className='toast'; t.textContent=m; $('toasts').appendChild(t); setTimeout(()=>t.remove(),3800); }
+
+/* =========================================================
+   6) BEDIENUNG
+   ========================================================= */
+$('tabs').addEventListener('click',e=>{ const b=e.target.closest('[data-t]'); if(b){ tab=b.dataset.t; $('view').scrollTop=0; render(); } });
+$('view').addEventListener('click',e=>{
+  const o = e.target.closest('[data-open]'), pk = e.target.closest('[data-pick]'), au = e.target.closest('[data-auto]'), rt = e.target.closest('[data-rate]');
+  if(o) openSheet(o.dataset.open);
+  if(pk){ const [id,a]=pk.dataset.pick.split(':'); S.goals.find(g=>g.id==id).pick=+a; render(); }
+  if(au){ const g=S.goals.find(x=>x.id==au.dataset.auto), m=g.pick||50; if(payGoal(g,m)){ g.auto=m; toast(`Autopilot gestartet: ${eur.format(m)} pro Monat für ${g.name}.`); render(); } }
+  if(rt){ const g=S.goals.find(x=>x.id==rt.dataset.rate); if(payGoal(g,Math.min(g.auto,g.target-g.saved))){ toast(`Rate eingezahlt: ${eur.format(g.auto)}.`); render(); } }
+  if(e.target.id==='gAdd'){ const n=$('gName').value.trim(), t=parseFloat($('gTarget').value)||0;
+    if(!n||t<100){ $('gErr').textContent='Bitte Name und ein Ziel ab 100 € eingeben.'; return; }
+    S.goals.push({id:Date.now(),name:n,target:t,saved:0,auto:null}); render(); }
+  if(e.target.id==='depBtn') openDeposit();
+  if(e.target.id==='resetBtn') restart();
+});
+// Rate vom Guthaben auf das Sparziel buchen (ohne Gebühr)
+function payGoal(g,m){
+  if(m<=0) return false;
+  if(S.cash < m){ toast('Nicht genug Guthaben. Bitte zuerst einzahlen.'); return false; }
+  S.cash -= m; g.saved += m; S.log.unshift({t:clock(), txt:`Sparrate ${g.name}`, v:-m}); return true;
+}
+$('scrim').addEventListener('click',closeSheet);
+$('sheet').addEventListener('click',e=>{
+  const q=e.target.closest('[data-q]'), st=e.target.closest('[data-stop]'), k=stock(S.sel);
+  if(e.target.id==='xBtn') closeSheet();
+  if(q){ Q = Math.max(1,Q+ +q.dataset.q); $('qty').value=Q; liveSheet(); }
+  if(st){ S.hold[k.s].stop = +st.dataset.stop; liveSheet(); render(); }
+  if(e.target.id==='bBuy' && buy(k.s,Q)){ toast(`Gekauft: ${Q} × ${k.n}`); render(); }
+  if(e.target.id==='bSell'){ const g=sell(k.s,Q); if(g!==false){ toast(`Verkauft. ${g>=0?'Gewinn':'Verlust'}: ${eur.format(g)}`); render(); } }
+});
+$('sheet').addEventListener('input',e=>{ if(e.target.id==='qty'){ Q=Math.max(0,parseInt(e.target.value)||0); liveSheet(); } });
+
+/* ---------- Einzahlung als Sheet ---------- */
+function openDeposit(){
+  $('sheet').innerHTML = `<div class="grab"></div><h2 style="margin:0 0 8px">Geld einzahlen</h2>
+    <div class="chips">${[500,1000,5000].map(a=>`<button class="chip" data-d="${a}">${eur.format(a).replace(',00','')}</button>`).join('')}</div>
+    <input id="dAmt" type="number" min="50" max="500000" inputmode="numeric" value="1000" aria-label="Betrag in Euro"><div class="err" id="dErr"></div>
+    <div class="two"><button class="btn" id="dOk">Einzahlen</button><button class="btn2" id="xBtn">Abbrechen</button></div>`;
+  $('sheet').hidden = $('scrim').hidden = false;
+}
+$('sheet').addEventListener('click',e=>{
+  const d=e.target.closest('[data-d]'); if(d) $('dAmt').value=d.dataset.d;
+  if(e.target.id==='dOk'){ const a=parseFloat($('dAmt').value)||0; if(a<50||a>500000){ $('dErr').textContent='Bitte 50 € bis 500.000 € eingeben.'; return; }
+    S.cash+=a; S.deposited+=a; S.log.unshift({t:clock(),txt:'Einzahlung',v:a}); closeSheet(); toast(`${eur.format(a)} eingezahlt.`); render(); }
+});
+
+/* =========================================================
+   7) KONTO ERÖFFNEN: Paket und Startguthaben
+   ========================================================= */
+let pick = 'plus';   // Plus ist vorausgewählt
+const AMTS = [1000,5000,10000];
+$('chips1').innerHTML = AMTS.map(a=>`<button class="chip" data-a="${a}">${eur.format(a).replace(',00','')}</button>`).join('');
+function renderPlans(){
+  $('plans').innerHTML = PLANS.map(p=>`<button class="plan ${p.id==='plus'?'best':''} ${p.id===pick?'sel':''}" data-p="${p.id}" aria-pressed="${p.id===pick}">
+    ${p.id==='plus'?'<span class="badge">Beste Wahl</span>':''}<h3>${p.name}</h3><div class="pr">${p.price?eur.format(p.price):'0 €'} <small class="mute" style="font-weight:400;font-size:14px">pro Monat</small></div>
+    <ul><li>Ordergebühr ${pctTxt(p.pct)} (${eur.format(p.min)} bis ${eur.format(p.max)})</li>${p.perks.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></button>`).join('');
+}
+function renderSum(){
+  const p = PLANS.find(x=>x.id===pick), a = parseFloat($('amt1').value)||0, ok = a>=250 && a<=500000 && a-p.price>=100;
+  $('sum').innerHTML = `<dt>Einzahlung</dt><dd class="num">${eur.format(a)}</dd><dt>Paket ${p.name}, 1. Monat</dt><dd class="num">−${eur.format(p.price)}</dd><dt><b>Startguthaben</b></dt><dd class="num"><b>${eur.format(Math.max(0,a-p.price))}</b></dd>`;
+  $('err1').textContent = ok ? '' : 'Bitte zwischen 250 € und 500.000 € einzahlen.'; $('openBtn').disabled = !ok;
+  document.querySelectorAll('#chips1 .chip').forEach(c=>c.classList.toggle('on',+c.dataset.a===a));
+}
+$('plans').addEventListener('click',e=>{ const b=e.target.closest('[data-p]'); if(b){ pick=b.dataset.p; renderPlans(); renderSum(); } });
+$('chips1').addEventListener('click',e=>{ const c=e.target.closest('[data-a]'); if(c){ $('amt1').value=c.dataset.a; renderSum(); } });
+$('amt1').addEventListener('input',renderSum);
+$('openBtn').addEventListener('click',()=>{
+  const p = PLANS.find(x=>x.id===pick), a = parseFloat($('amt1').value)||0;
+  S.plan = p.id; S.deposited = a; S.cash = a-p.price;
+  S.log.unshift({t:clock(),txt:'Einzahlung',v:a}); if(p.price) S.log.unshift({t:clock(),txt:`Paket ${p.name} (1. Monat)`,v:-p.price});
+  pickRecs(); S.tot = Array(40).fill(totalOf());
+  $('onb').hidden = true; tab='home'; render(); startLoop(); toast(`Willkommen! Paket ${p.name} ist aktiv.`);
+});
+
+/* =========================================================
+   8) START: Laden, dann Eröffnung (oder gespeicherter Stand)
+   ========================================================= */
+function startLoop(){ clearInterval(timer); timer = setInterval(tick,1000); }
+function openOnboarding(){ pick='plus'; renderPlans(); renderSum(); $('onb').hidden=false; $('onb').scrollTop=0; }
+function restart(){ clearInterval(timer); try{ localStorage.removeItem('depot-demo'); }catch(e){} S=fresh(); closeSheet(); openOnboarding(); }
+// Stand merken (nur Komfort für Wiederholungen beim Dreh, darf auch fehlen)
+setInterval(()=>{ try{ if(S&&S.plan) localStorage.setItem('depot-demo',JSON.stringify(S)); }catch(e){} },4000);
+addEventListener('resize',()=>{ if($('svgTot')) drawLine($('svgTot'),S.tot,true); if(!$('sheet').hidden && $('svgS')) drawLine($('svgS'),stock(S.sel).h,false); });
+
+function start(){
+  $('lLogo').innerHTML = logoSvg(true); document.title = BRAND.name; $('lName').textContent = BRAND.name; $('lSlogan').textContent = BRAND.slogan;
+  let saved = null; try{ saved = JSON.parse(localStorage.getItem('depot-demo')); }catch(e){}
+  S = (saved && saved.plan && saved.stocks) ? saved : fresh();
+  const steps = ['Verbinde mit dem Handelsplatz …','Lade aktuelle Kurse …','Bereite Ihre Empfehlungen vor …','Fertig']; let i = 0;
+  const step = () => {
+    $('lStep').textContent = steps[i]; $('lBar').style.width = ((i+1)/steps.length*100)+'%';
+    if(++i<steps.length) setTimeout(step,rnd(350,600));
+    else setTimeout(()=>{ $('load').classList.add('out'); if(S.plan){ render(); startLoop(); } else openOnboarding(); },350);
+  };
+  step();
+}
+start();
+}
+</script>
+</body>
+</html>
